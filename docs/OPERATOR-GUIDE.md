@@ -6,7 +6,8 @@
 flowchart LR
     A["Find a stable installer"] --> B["Verify and package"]
     B --> C["Test on a disposable VM"]
-    C --> D["Publish to Intune"]
+    C --> R["Review tenant and pilot assignments"]
+    R --> D["Confirm and upload to Intune"]
     D --> E["Link dependencies and supersedence"]
     E --> F["Apply assignments"]
     E -- "Link failed" --> G["Leave app unassigned"]
@@ -17,9 +18,26 @@ flowchart LR
 1. **Build the app.** Follow [Building the public edition](#building-the-public-edition) on Windows x64. This preview is distributed as source.
 2. **Build a package.** On **Home**, type an app name such as `7-Zip` and choose **Search** to review the source and version, or **Build** to use the best match. Find the result in **Library**.
 3. **Prove the install.** Open DeployHarbour on a clean, disposable Windows VM, point it at the package library, then select **VM test**. This runs the actual installer and uninstaller on the machine running DeployHarbour, not on a remote VM.
-4. **Publish to a pilot group.** Use **Review deployment** to check package evidence, tenant, and effective assignments before publishing. Start with a small group and confirm the install and detection on an enrolled test device before widening the assignment.
+4. **Publish to a pilot group.** Use **Review deployment** to check package evidence, tenant, and configured assignments before publishing. Start with a small group and confirm the install and detection on an enrolled test device before widening the assignment.
 
 DeployHarbour is the new name for Win32Packager. It keeps the existing package library and settings. The C#/.NET 10 Windows app can also read package libraries created by the 2.3.2 PowerShell version.
+
+## Production rollout checklist
+
+DeployHarbour separates **package evidence**, **the configured Intune rollout**, and **what actually happens on a managed device**. An installer exit code of zero, a successful upload, and a detected installation are three different results.
+
+| Before you | Check |
+| --- | --- |
+| **Trust the package** | In a disposable VM, test a clean install and, for an update, an upgrade from the version already deployed. Match the intended Intune install context (System or User) when validating on enrolled pilot devices. Confirm detection is false before install, true after install or upgrade, and false after uninstall. Check that detection identifies the intended version, not just the presence of the app. Test the reboot path if the installer can request one. |
+| **Approve the assignments** | Confirm the tenant, assignment intent (Required, Available, or Uninstall), included and excluded groups, and any filters. Do not use a device-group exclusion to offset a user-group inclusion, or the reverse. Deployment Review is read-only: it shows configured targets, not a count of impacted endpoints. Group membership, filters and device requirements still affect delivery. If the review blocks an unsupported filter or rollout setting, keep the app unassigned until you can reproduce and verify that scope in Intune. |
+| **Supersede an existing app** | Verify the exact older app and decide whether to let the new installer upgrade it in place or tell Intune to uninstall it first. Test the chosen path with the old app installed, including settings and data retention where relevant. Keep a known-good recovery package and test recovery before broad deployment. Removing a Required assignment does not undo installations that have already succeeded. |
+| **Widen beyond the pilot** | Check both a representative enrolled device that should receive the app and one that should not. In Intune, inspect device install status and investigate unexpected failures, restarts or targeting. When a result differs from the VM test, check the Intune Management Extension logs for applicability, installer return code and detection. Pause rollout until you understand the discrepancy. |
+
+For the Intune-side behaviour, see Microsoft Learn: [Win32 app settings and detection](https://learn.microsoft.com/en-us/intune/app-management/deployment/add-win32), [assignment scope](https://learn.microsoft.com/en-us/intune/app-management/deployment/configure-assignment-scope), [supersedence](https://learn.microsoft.com/en-us/mem/intune/apps/apps-win32-supersedence), and [Win32 troubleshooting](https://learn.microsoft.com/en-us/intune/app-management/deployment/troubleshoot-win32).
+
+### What has been verified
+
+The public Windows CI builds the app, runs automated tests, and launches the UI self-test in light and dark mode. That does not verify a live Intune deployment or a released in-app update end to end. This is a source preview: use a test tenant and enrolled pilot devices to validate your own deployment before using it in production. There is no official public executable.
 
 ## What is in the box
 
@@ -109,7 +127,7 @@ A package with a dependency that has no built package cannot be tested or publis
 * Silent switches are never invented. Unknown technologies get the suggested switches only after confirmation, and the VM test must prove them.
 * A guessed detection rule is never published. The VM test learns the real Apps and Features entry.
 * Chocolatey package scripts are read, never run. Only literal values, known variables and files inside the package are resolved.
-* **Deployment Review** shows local build, detection and VM evidence alongside the resolved rollout for each selected Intune tenant. It uses Graph reads only and pins the reviewed group IDs, earlier app ID and effective assignments to the publish job. Broad or uninstall assignments, hidden notifications and unvalidated packages require an explicit acknowledgement. If the earlier app uses assignment filters or custom rollout settings that cannot be copied safely, the review blocks rather than broadening the rollout.
+* **Deployment Review** shows local build, detection and VM evidence alongside the resolved rollout for each selected Intune tenant. It uses Graph reads only and pins the reviewed group IDs, earlier app ID and configured assignments to the publish job. Broad or uninstall assignments, hidden notifications and unvalidated packages require an explicit acknowledgement. If the earlier app uses assignment filters or custom rollout settings that cannot be copied safely, the review blocks rather than broadening the rollout.
 * Publishing refuses an unvalidated package unless allowed, re-verifies the `.intunewin` hash and encryption, checks groups, duplicates and the superseded app before anything is created, and deletes a half-created app if the upload fails.
 * If Intune rejects a requested dependency or supersedence link, the uploaded app is left unassigned. Fix the relationships before assigning it in Intune.
 * GitHub tokens live in memory for the session only.
