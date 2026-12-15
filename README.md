@@ -1,6 +1,6 @@
 # DeployHarbour
 
-**Build Windows apps for Intune. See who gets them before you publish.**
+**Package Windows apps for Intune. Review exactly what you’re assigning before you publish.**
 
 [![Windows build and tests](https://github.com/CatalinCoroblean/DeployHarbour/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/CatalinCoroblean/DeployHarbour/actions/workflows/build.yml)
 [Build from source](#build-from-source) · [Operator guide](docs/OPERATOR-GUIDE.md) · [Licence](LICENSE)
@@ -22,7 +22,7 @@
 | **Review** | See the resolved assignments for each tenant, including group exclusions and which older app will be superseded. |
 | **Publish** | Confirm the reviewed plan. If copying an older assignment would drop a filter, the review blocks it. |
 
-The review makes read-only Intune calls. It shows which targets are configured, not how many devices will receive the app. Start with a pilot group before widening the rollout.
+The review makes read-only Intune calls. It shows configured targets, not how many devices will receive the app. Before expanding a rollout, verify it on enrolled devices using the [production rollout checklist](docs/OPERATOR-GUIDE.md#production-rollout-checklist).
 
 ## Build from source
 
