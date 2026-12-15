@@ -1,0 +1,62 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Win32Packager.App.ViewModels"
+                    xmlns:v="clr-namespace:Win32Packager.App.Views">
+    <!-- Pages -->
+    <DataTemplate DataType="{x:Type vm:HomeViewModel}"><v:HomeView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:NewPackageViewModel}"><v:NewPackageView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:BatchViewModel}"><v:BatchView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LibraryViewModel}"><v:LibraryView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ActivityViewModel}"><v:ActivityView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
+
+    <!-- Dialogs -->
+    <DataTemplate DataType="{x:Type vm:PublishDialogViewModel}"><v:PublishDialogView /></DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ConfirmDialog}">
+        <StackPanel MaxWidth="600">
+            <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" />
+            <TextBlock Text="{Binding Detail}" Margin="0,10,0,0" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Detail}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                <Button Style="{StaticResource GhostButton}" Content="{Binding CancelText}" Command="{Binding CancelCommand}" IsCancel="True"
+                        Visibility="{Binding HasCancel, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinWidth="110" Margin="10,0,0,0" IsDefault="True">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Danger}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource ErrorFgBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ErrorFgBrush}" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:DeviceCodeDialog}">
+        <StackPanel MaxWidth="560">
+            <TextBlock Text="Open the sign-in page, enter this code, and sign in with an account that has an Intune role in the tenant." Style="{StaticResource Body}" />
+            <TextBox Text="{Binding Code, Mode=OneWay}" IsReadOnly="True" FontFamily="{DynamicResource MonoFont}" FontSize="28" HorizontalAlignment="Left"
+                     Margin="0,16,0,16" Padding="12,6" MinWidth="240" />
+            <TextBlock Text="{Binding Url}" Style="{StaticResource Secondary}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button Style="{StaticResource GhostButton}" Content="Copy code" Command="{Binding CopyCodeCommand}" />
+                <Button Style="{StaticResource PrimaryButton}" Content="Copy code and open page" Margin="10,0,0,0" Command="{Binding OpenPageCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

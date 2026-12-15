@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Win32Packager.Core/Win32Packager.Core.csproj" />
+    <Project Path="src/Win32Packager.App/Win32Packager.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Win32Packager.Tests/Win32Packager.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Win32Packager.App</RootNamespace>
+    <AssemblyName>DeployHarbour</AssemblyName>
+    <!-- The original product identity is required for compatibility with already-installed private builds. -->
+    <DeployHarbourUpdateChannel Condition="'$(DeployHarbourUpdateChannel)' == ''">Private</DeployHarbourUpdateChannel>
+    <Product Condition="'$(DeployHarbourUpdateChannel)' == 'Public'">DeployHarbour Public</Product>
+    <DefineConstants Condition="'$(DeployHarbourUpdateChannel)' == 'Public'">$(DefineConstants);DEPLOYHARBOUR_PUBLIC_UPDATE</DefineConstants>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF0001: ThemeMode (Fluent) is marked experimental in .NET 9 and 10; it is the supported way to get the Windows 11 look. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <!-- Single self-contained exe: nothing to install, no .NET runtime needed on the packaging machine. -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <Target Name="ValidateDeployHarbourUpdateChannel" BeforeTargets="PrepareForBuild"
+          Condition="'$(DeployHarbourUpdateChannel)' != 'Private' and '$(DeployHarbourUpdateChannel)' != 'Public'">
+    <Error Text="DeployHarbourUpdateChannel must be Private or Public." />
+  </Target>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Win32Packager.Core\Win32Packager.Core.csproj" />
+  </ItemGroup>
+</Project>

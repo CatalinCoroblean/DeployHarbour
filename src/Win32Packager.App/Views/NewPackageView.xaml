@@ -1,0 +1,172 @@
+<UserControl x:Class="Win32Packager.App.Views.NewPackageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:Win32Packager.App.Services"
+             xmlns:vm="clr-namespace:Win32Packager.App.ViewModels">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="32,24,32,32" MaxWidth="1000">
+            <TextBlock Text="PACKAGE BUILDER" Style="{StaticResource Eyebrow}" />
+            <TextBlock Text="Configure a package" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Every option for one package. Leave a field empty and DeployHarbour works it out from the source." Style="{StaticResource Secondary}" Margin="0,4,0,20" />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Source" Style="{StaticResource SectionTitle}" />
+                    <WrapPanel Margin="0,0,0,6">
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Source" Content="App name"
+                                     IsChecked="{Binding Mode, Converter={x:Static svc:EnumEqualsConverter.Instance}, ConverterParameter=Name}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Source" Content="WinGet ID"
+                                     IsChecked="{Binding Mode, Converter={x:Static svc:EnumEqualsConverter.Instance}, ConverterParameter=WinGet}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Source" Content="Chocolatey ID"
+                                     IsChecked="{Binding Mode, Converter={x:Static svc:EnumEqualsConverter.Instance}, ConverterParameter=Chocolatey}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Source" Content="GitHub repo"
+                                     IsChecked="{Binding Mode, Converter={x:Static svc:EnumEqualsConverter.Instance}, ConverterParameter=GitHub}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Source" Content="Download link"
+                                     IsChecked="{Binding Mode, Converter={x:Static svc:EnumEqualsConverter.Instance}, ConverterParameter=Link}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Source" Content="Installer file"
+                                     IsChecked="{Binding Mode, Converter={x:Static svc:EnumEqualsConverter.Instance}, ConverterParameter=File}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding SourceHint}" Style="{StaticResource Secondary}" Margin="0,0,0,12" />
+
+                    <Grid Visibility="{Binding IsIdMode, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding IdentifierLabel}" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Grid.Column="2" Text="Version (empty = newest stable)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding Identifier, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Name or package ID">
+                            <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding BuildCommand}" /></TextBox.InputBindings>
+                        </TextBox>
+                        <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Version"
+                                 ToolTip="Empty builds the newest version" />
+                    </Grid>
+
+                    <Grid Visibility="{Binding IsFileMode, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Text="{Binding InstallerPath, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Installer file" />
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Browse..." Margin="10,0,0,0" Command="{Binding BrowseInstallerCommand}" />
+                        <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Inspect" Margin="6,0,0,0" Command="{Binding InspectCommand}" />
+                    </Grid>
+
+                    <Border Style="{StaticResource Panel}" Margin="0,14,0,0" Visibility="{Binding Inspection, Converter={x:Static svc:NotNullToVisibilityConverter.Instance}}">
+                        <TextBlock Text="{Binding Inspection}" FontFamily="{DynamicResource MonoFont}" FontSize="12.5" TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Target" Style="{StaticResource SectionTitle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Architecture" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{x:Static vm:NewPackageViewModel.Architectures}" SelectedItem="{Binding Architecture}" />
+                            <CheckBox Content="Use this, not the installer's own" IsChecked="{Binding ArchitectureExplicit}" Margin="0,8,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Install for" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{x:Static vm:NewPackageViewModel.Scopes}" SelectedItem="{Binding Scope}" />
+                            <TextBlock Text="machine = all users (system context); user = the signed-in user" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Installer language (WinGet)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Locale, UpdateSourceTrigger=PropertyChanged}" ToolTip="For example en-GB. Empty uses the default installer." />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Expander Header="Advanced: names, switches, detection, signing" IsExpanded="{Binding ShowAdvanced}" Margin="0,0,0,16">
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Display name" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" />
+                            <TextBlock Text="Publisher" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Publisher, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" />
+                            <TextBlock Text="App version" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding AppVersion, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" />
+                            <TextBlock Text="Description" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" />
+                            <TextBlock Text="App icon (PNG or JPEG)" Style="{StaticResource FieldLabel}" />
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Browse..." Margin="8,0,0,0" Command="{Binding BrowseLogoCommand}" />
+                                <TextBox Text="{Binding LogoPath, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
+                            <CheckBox Content="No icon from the installer" IsChecked="{Binding NoAutoIcon}" Margin="0,0,0,14" />
+                            <TextBlock Text="Extra files beside the installer (one per line)" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Add..." Margin="8,0,0,0" VerticalAlignment="Top" Command="{Binding BrowseAdditionalCommand}" />
+                                <TextBox Text="{Binding AdditionalFiles, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="60" TextWrapping="NoWrap" />
+                            </DockPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Install arguments" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding InstallArgs, UpdateSourceTrigger=PropertyChanged}" FontFamily="{DynamicResource MonoFont}" Margin="0,0,0,14"
+                                     ToolTip="Empty uses the manifest's switches or the proven switches for the installer technology" />
+                            <TextBlock Text="Uninstall arguments" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding UninstallArgs, UpdateSourceTrigger=PropertyChanged}" FontFamily="{DynamicResource MonoFont}" Margin="0,0,0,14" />
+                            <TextBlock Text="Detection display name (Apps and Features)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding DetectionDisplayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4"
+                                     ToolTip="Wildcards allowed, for example 7-Zip * (x64). Empty: taken from the manifest, or learned by the VM test." />
+                            <TextBlock Text="Wildcards allowed, for example 7-Zip * (x64). Empty: from the manifest, or learned by the VM test." Style="{StaticResource Caption}" Margin="0,0,0,14" />
+                            <TextBlock Text="Detection minimum version" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding DetectionMinimumVersion, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" />
+                            <TextBlock Text="Pinned publisher (signer name or thumbprint)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding ExpectedPublisher, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4" />
+                            <TextBlock Text="The build stops if the installer is signed by anyone else." Style="{StaticResource Caption}" Margin="0,0,0,14" />
+                            <TextBlock Text="Expected SHA-256 (installer file)" Style="{StaticResource FieldLabel}" Visibility="{Binding IsFileMode, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBox Text="{Binding ExpectedSha256, UpdateSourceTrigger=PropertyChanged}" FontFamily="{DynamicResource MonoFont}" Margin="0,0,0,14"
+                                     Visibility="{Binding IsFileMode, Converter={StaticResource BoolToVisibility}}" />
+                            <CheckBox Content="Build without a valid signature" IsChecked="{Binding AllowUnsigned}" />
+                            <TextBlock Text="Only for an installer verified another way. The VM test still has to pass." Style="{StaticResource Caption}" Margin="28,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Expander>
+
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource PrimaryButton}" Content="Build package" MinWidth="160" Command="{Binding BuildCommand}" />
+                <Button Style="{StaticResource GhostButton}" Content="Clear" Margin="10,0,0,0" Command="{Binding ResetCommand}" />
+            </StackPanel>
+
+            <Border Style="{StaticResource Card}" Margin="0,20,0,0" Visibility="{Binding LastResult, Converter={x:Static svc:NotNullToVisibilityConverter.Instance}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}">
+                        <Run Text="Built " /><Run Text="{Binding LastResult.DisplayName, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding LastResult.Version, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Secondary}" Margin="0,0,0,12">
+                        <Run Text="Detection: " /><Run Text="{Binding LastResult.DetectionStatus, Mode=OneWay}" /><Run Text="  ·  Runs as " /><Run Text="{Binding LastResult.InstallContext, Mode=OneWay}" />
+                        <Run Text="  ·  Next: run the VM test, then publish." />
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource PrimaryButton}" Content="Open in Library" Command="{Binding ShowResultInLibraryCommand}" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="Open folder" Margin="10,0,0,0" Command="{Binding OpenResultCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,162 @@
+<Window x:Class="Win32Packager.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Win32Packager.App.ViewModels"
+        xmlns:svc="clr-namespace:Win32Packager.App.Services"
+        xmlns:core="clr-namespace:Win32Packager.Core.Common;assembly=Win32Packager.Core"
+        Title="{x:Static core:AppInfo.Name}" Width="1320" Height="860" MinWidth="1040" MinHeight="680"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource BodyFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.InputBindings>
+        <KeyBinding Key="D1" Modifiers="Control" Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" />
+        <KeyBinding Key="D2" Modifiers="Control" Command="{Binding NavigateCommand}" CommandParameter="{Binding NewPackage}" />
+        <KeyBinding Key="D3" Modifiers="Control" Command="{Binding NavigateCommand}" CommandParameter="{Binding Batch}" />
+        <KeyBinding Key="D4" Modifiers="Control" Command="{Binding NavigateCommand}" CommandParameter="{Binding Library}" />
+        <KeyBinding Key="D5" Modifiers="Control" Command="{Binding NavigateCommand}" CommandParameter="{Binding ActivityPage}" />
+        <KeyBinding Key="D6" Modifiers="Control" Command="{Binding NavigateCommand}" CommandParameter="{Binding SettingsPage}" />
+    </Window.InputBindings>
+    <Grid Background="{DynamicResource BgBrush}">
+        <Grid IsEnabled="{Binding Dialog, Converter={x:Static svc:IsNullConverter.Instance}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="232" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar -->
+            <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
+                <DockPanel LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Top" Margin="20,24,16,20">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource AccentBrush}" Margin="0,0,10,0">
+                                <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Path Data="M 12,2 L 22,7.5 L 22,17 L 12,22.5 L 2,17 L 2,7.5 Z M 2,7.5 L 12,13 L 22,7.5 M 12,13 L 12,22.5 M 7,4.75 L 17,10.25 L 17,14.5"
+                                          Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.65" StrokeLineJoin="Round" />
+                                </Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Static core:AppInfo.Name}" FontFamily="{DynamicResource HeadingFont}" FontSize="19" FontWeight="SemiBold" />
+                                <TextBlock Text="Intune app studio" Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="WORKSPACE" Style="{StaticResource Eyebrow}" Margin="22,0,0,7" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" AutomationProperties.Name="Home" ToolTip="Home (Ctrl+1)"
+                                     IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={x:Static svc:IsSameConverter.Instance}, ConverterParameter=Home}">
+                            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE80F;" Margin="0,1,12,0" /><TextBlock Text="Home" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Command="{Binding NavigateCommand}" CommandParameter="{Binding NewPackage}" AutomationProperties.Name="New package" ToolTip="New package (Ctrl+2)"
+                                     IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={x:Static svc:IsSameConverter.Instance}, ConverterParameter=NewPackage}">
+                            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE710;" Margin="0,1,12,0" /><TextBlock Text="New package" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Command="{Binding NavigateCommand}" CommandParameter="{Binding Batch}" AutomationProperties.Name="Batch" ToolTip="Batch (Ctrl+3)"
+                                     IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={x:Static svc:IsSameConverter.Instance}, ConverterParameter=Batch}">
+                            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE8FD;" Margin="0,1,12,0" /><TextBlock Text="Batch" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Command="{Binding NavigateCommand}" CommandParameter="{Binding Library}" AutomationProperties.Name="Library" ToolTip="Library (Ctrl+4)"
+                                     IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={x:Static svc:IsSameConverter.Instance}, ConverterParameter=Library}">
+                            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE8F1;" Margin="0,1,12,0" /><TextBlock Text="Library" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Command="{Binding NavigateCommand}" CommandParameter="{Binding ActivityPage}" AutomationProperties.Name="Activity" ToolTip="Activity (Ctrl+5)"
+                                     IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={x:Static svc:IsSameConverter.Instance}, ConverterParameter=Activity}">
+                            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE81C;" Margin="0,1,12,0" /><TextBlock Text="Activity" /></StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom" Margin="20,0,20,18">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12" Padding="10,8">
+                            <StackPanel>
+                                <TextBlock Text="TENANT CONTEXT" Style="{StaticResource Eyebrow}" />
+                                <TextBlock Text="{Binding TenantSummary}" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{Binding Version, StringFormat='Version {0}'}" Style="{StaticResource Caption}" />
+                    </StackPanel>
+                    <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" GroupName="Nav" Margin="8,0,8,12" Command="{Binding NavigateCommand}" CommandParameter="{Binding SettingsPage}" AutomationProperties.Name="Settings" ToolTip="Settings (Ctrl+6)"
+                                 IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={x:Static svc:IsSameConverter.Instance}, ConverterParameter=Settings}">
+                        <StackPanel Orientation="Horizontal"><TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE713;" Margin="0,1,12,0" /><TextBlock Text="Settings" /></StackPanel>
+                    </RadioButton>
+                </DockPanel>
+            </Border>
+
+            <!-- Content -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Notice bar -->
+                <Border Grid.Row="0" Margin="32,16,32,0" CornerRadius="10" Padding="14,10"
+                        Visibility="{Binding Notice, Converter={x:Static svc:NotNullToVisibilityConverter.Instance}}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource InfoBgBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding NoticeIsError}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource ErrorBgBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissNoticeCommand}" AutomationProperties.Name="Dismiss" />
+                        <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False" />
+
+                <!-- Status bar: the running job, its progress, Stop, and the queue -->
+                <Border Grid.Row="2" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ProgressBar Grid.Row="0" Style="{StaticResource GradientProgress}" Minimum="0" Maximum="1"
+                                     Value="{Binding Jobs.Current.Progress, Mode=OneWay, TargetNullValue=0, FallbackValue=0}"
+                                     IsIndeterminate="{Binding Jobs.Current.Progress, Converter={x:Static svc:IsNullConverter.Instance}, FallbackValue=False}"
+                                     Visibility="{Binding Jobs.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                        <DockPanel Grid.Row="1" Margin="20,8" LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBlock VerticalAlignment="Center" Style="{StaticResource Caption}" Margin="0,0,12,0"
+                                           Text="{Binding Jobs.PendingCount, StringFormat='{}{0} queued'}"
+                                           Visibility="{Binding Jobs.PendingCount, Converter={x:Static svc:PositiveToVisibilityConverter.Instance}}" />
+                                <Button Style="{StaticResource GhostButton}" Content="Clear queue" Command="{Binding ClearQueueCommand}"
+                                        Visibility="{Binding Jobs.PendingCount, Converter={x:Static svc:PositiveToVisibilityConverter.Instance}}" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Stop" Command="{Binding StopCurrentCommand}" Margin="8,0,0,0"
+                                        Visibility="{Binding Jobs.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Jobs.Current.Name, FallbackValue=Ready, TargetNullValue=Ready}" FontWeight="SemiBold" Margin="0,0,10,0" />
+                                <TextBlock Text="{Binding Jobs.Current.Status}" Style="{StaticResource Secondary}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="720" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Dialog host -->
+        <Grid Visibility="{Binding Dialog, Converter={x:Static svc:NotNullToVisibilityConverter.Instance}}" KeyboardNavigation.TabNavigation="Cycle">
+            <Border Background="{DynamicResource OverlayBrush}" />
+            <Border Style="{StaticResource Card}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="760" MinWidth="460" Padding="28" Margin="40">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.25" Color="{DynamicResource ShadowColor}" />
+                </Border.Effect>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding Dialog.Title}" Style="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,14" />
+                    <ContentControl Content="{Binding Dialog}" Focusable="False" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

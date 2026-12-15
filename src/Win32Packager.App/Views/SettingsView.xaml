@@ -1,0 +1,214 @@
+<UserControl x:Class="Win32Packager.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:Win32Packager.App.Services"
+             xmlns:vm="clr-namespace:Win32Packager.App.ViewModels">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="32,24,32,32" MaxWidth="900">
+            <TextBlock Text="WORKSPACE PREFERENCES" Style="{StaticResource Eyebrow}" />
+            <TextBlock Text="Settings" Style="{StaticResource PageTitle}" Margin="0,0,0,20" />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Packages" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="Library folder" Style="{StaticResource FieldLabel}" />
+                    <DockPanel Margin="0,0,0,4">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Browse..." Margin="8,0,0,0" Command="{Binding BrowseOutputCommand}" />
+                        <TextBox Text="{Binding OutputPath, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <TextBlock Text="A local folder such as C:\Packages. OneDrive-synced folders lock files while they upload." Style="{StaticResource Caption}" Margin="0,0,0,14" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Default architecture" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.Architectures}" SelectedItem="{Binding Architecture}" Margin="0,0,0,14" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Installer language (WinGet)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Locale, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" ToolTip="For example en-GB" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox Content="Check for newer versions of packages when DeployHarbour starts" IsChecked="{Binding CheckUpdatesOnStart}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Sources" Style="{StaticResource SectionTitle}" />
+                    <CheckBox Content="Ask the vendors too (Evergreen and GitHub releases) and build the newest stable version" IsChecked="{Binding UseVendorSources}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="28,2,0,14" TextWrapping="Wrap"
+                               Text="Building by name compares WinGet, the vendor's own update service (Evergreen), the vendor's GitHub releases, Chocolatey and the catalogue below, and builds the highest stable version. Pre-releases are never used. A download with no published hash is built only when it carries a valid signature, and the signer of earlier builds is required." />
+
+                    <TextBlock Text="Catalogue" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap"
+                               Text="Your own sources for apps the public ones do not have, or have late. A GitHub repository (owner/name) uses its latest release; an HTTPS link must always serve the newest installer and needs the signer's name." />
+                    <ItemsControl ItemsSource="{Binding CatalogueEntries}" Margin="0,0,0,8">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Panel}" Margin="0,0,0,6" Padding="10,6">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Remove"
+                                                Command="{Binding DataContext.RemoveCatalogueCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"><Run Text="{Binding SourceText, Mode=OneWay}" /><Run Text="  ·  signer: " /><Run Text="{Binding SignerText, Mode=OneWay}" /></TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="App name" Style="{StaticResource FieldLabel}" />
+                        <TextBox Grid.Row="1" Text="{Binding NewCatalogueName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                        <TextBlock Grid.Column="2" Text="GitHub repository or HTTPS link" Style="{StaticResource FieldLabel}" />
+                        <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding NewCatalogueSource, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                        <TextBlock Grid.Row="2" Text="Signer (required for a link)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Grid.Row="3" Text="{Binding NewCatalogueSigner, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Release file pattern (optional, regular expression)" Style="{StaticResource FieldLabel}" />
+                        <DockPanel Grid.Row="3" Grid.Column="2">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Add" Margin="8,0,0,0" Command="{Binding AddCatalogueCommand}" />
+                            <TextBox Text="{Binding NewCataloguePattern, UpdateSourceTrigger=PropertyChanged}" FontFamily="{DynamicResource MonoFont}" />
+                        </DockPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding CatalogueMessage}" Style="{StaticResource Secondary}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding CatalogueMessage, Converter={x:Static svc:NotNullToVisibilityConverter.Instance}}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Script signing" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="For tenants where devices enforce AllSigned. The certificate is read from your personal or the machine store; only its thumbprint is saved." Style="{StaticResource Secondary}" Margin="0,0,0,12" />
+                    <TextBlock Text="Code-signing certificate thumbprint" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding SigningThumbprint, UpdateSourceTrigger=PropertyChanged}" FontFamily="{DynamicResource MonoFont}" Margin="0,0,0,14" />
+                    <TextBlock Text="Timestamp server" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding TimestampServer, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Microsoft Intune" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="App registration client ID" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" FontFamily="{DynamicResource MonoFont}" Margin="0,0,0,4" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,14" TextWrapping="Wrap"
+                               Text="Empty uses Microsoft Graph Command Line Tools, the app Connect-MgGraph uses. Your own registration needs the delegated permissions DeviceManagementApps.ReadWrite.All, Group.ReadBasic.All and User.Read, and http://localhost as a mobile and desktop redirect URI." />
+                    <CheckBox Content="Sign in with a device code instead of the browser" IsChecked="{Binding DeviceCodeSignIn}" />
+                    <TextBlock Text="Conditional Access often blocks device code sign-in; use it only where the browser cannot open." Style="{StaticResource Caption}" Margin="28,2,0,14" />
+
+                    <TextBlock Text="Connected tenants" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="None. Connect from Publish in the Library." Style="{StaticResource Secondary}"
+                               Visibility="{Binding Sessions.Count, Converter={x:Static svc:PositiveToVisibilityConverter.Instance}, ConverterParameter=invert}" />
+                    <ItemsControl ItemsSource="{Binding Sessions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,6">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Disconnect"
+                                            Command="{Binding DataContext.DisconnectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                    <TextBlock VerticalAlignment="Center"><Run Text="{Binding TenantName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  ·  " /><Run Text="{Binding Account, Mode=OneWay}" /></TextBlock>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="GitHub token (this session only)" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}" Margin="0,0,0,12" TextWrapping="Wrap"
+                               Text="Without a token GitHub allows 60 look-ups an hour from this address. A fine-grained token with no permissions raises that to 5,000. It is kept in memory and never saved." />
+                    <PasswordBox x:Name="Token" PasswordChanged="OnTokenChanged" AutomationProperties.Name="GitHub token" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Appearance" Style="{StaticResource SectionTitle}" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="Light" IsChecked="{Binding Theme, Converter={x:Static svc:StringEqualsConverter.Instance}, ConverterParameter=light}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="Dark" IsChecked="{Binding Theme, Converter={x:Static svc:StringEqualsConverter.Instance}, ConverterParameter=dark}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="Follow Windows" IsChecked="{Binding Theme, Converter={x:Static svc:StringEqualsConverter.Instance}, ConverterParameter=system}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Style="{StaticResource PrimaryButton}" Content="Save" MinWidth="120" Command="{Binding SaveCommand}" />
+                <TextBlock Text="{Binding SavedMessage}" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="14,0,0,0" />
+            </StackPanel>
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Check this machine" Command="{Binding RunChecksCommand}" />
+                        <TextBlock Text="Environment" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Checks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="190" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock FontFamily="{DynamicResource IconFont}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="&#xE7BA;" />
+                                                <Setter Property="Foreground" Value="{DynamicResource WarningFgBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Ok}" Value="True">
+                                                        <Setter Property="Text" Value="&#xE73E;" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessFgBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" Style="{StaticResource Secondary}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="DeployHarbour updates" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12">
+                        <Run Text="Installed version " /><Run Text="{Binding InstalledAppVersion, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding UpdateChannelLabel}" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                    <CheckBox Content="Include preview releases from this channel" IsChecked="{Binding IncludeAppPreviews}"
+                              IsEnabled="{Binding AppUpdateBusy, Converter={x:Static svc:InverseBoolConverter.Instance}}" Margin="0,0,0,10" />
+                    <TextBlock Text="{Binding AppUpdateStatus}" Style="{StaticResource Secondary}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource SecondaryButton}" Content="Check for updates" Command="{Binding CheckForAppReleaseCommand}" Margin="0,0,8,0"
+                                IsEnabled="{Binding AppUpdateBusy, Converter={x:Static svc:InverseBoolConverter.Instance}}" />
+                        <Button Style="{StaticResource PrimaryButton}" Content="Download and install…" Command="{Binding InstallAppReleaseCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

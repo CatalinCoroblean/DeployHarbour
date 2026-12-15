@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Win32Packager.Core</RootNamespace>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <!-- WPF imaging converts installer icons to PNG; no UI lives in Core. -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Identity.Client" />
+    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Device-side PowerShell: Intune runs these on endpoints, so they stay PowerShell 5.1. -->
+    <EmbeddedResource Include="Resources\*.ps1" LogicalName="Win32Packager.Core.Resources.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- UseWPF drops these from the implicit usings; Core needs them and has no XAML for them to clash with. -->
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Win32Packager.Tests" />
+  </ItemGroup>
+</Project>

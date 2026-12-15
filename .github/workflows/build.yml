@@ -1,0 +1,197 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    # A tag such as v3.1.0 builds that version and publishes it as a GitHub release.
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      UPDATE_CHANNEL: ${{ github.repository == 'CatalinCoroblean/Win32Packager' && github.event.repository.private && 'Private' || 'Public' }}
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          # A release tag sets the version; every other build keeps the version in Directory.Build.props.
+          $props = ''
+          if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $props = "-p:Version=$($Matches[1])" }
+          elseif ($env:GITHUB_REF -like 'refs/tags/*') { throw "Release tags must look like v3.1.0; got $env:GITHUB_REF_NAME." }
+          "props=$props" >> $env:GITHUB_OUTPUT
+
+      - name: Restore
+        run: dotnet restore Win32Packager.slnx
+
+      - name: Build
+        run: dotnet build Win32Packager.slnx --configuration Release --no-restore -p:DeployHarbourUpdateChannel=${{ env.UPDATE_CHANNEL }} ${{ steps.version.outputs.props }}
+
+      - name: Unit tests
+        run: dotnet test tests/Win32Packager.Tests/Win32Packager.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      - name: Device script tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Module -ListAvailable Pester | Where-Object Version -ge '5.0')) {
+            Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
+            Install-Module Pester -MinimumVersion 5.5 -Force -SkipPublisherCheck -Scope CurrentUser
+          }
+          Import-Module Pester -MinimumVersion 5.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = 'tests/DeviceRuntime.Tests.ps1'
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
+      - name: Publish single-file exe
+        run: dotnet publish src/Win32Packager.App/Win32Packager.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true --output publish -p:DeployHarbourUpdateChannel=${{ env.UPDATE_CHANNEL }} ${{ steps.version.outputs.props }}
+
+      - name: Sign the exe (when a code-signing certificate is configured)
+        id: sign
+        shell: pwsh
+        env:
+          SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          # Repository secrets SIGNING_CERT_PFX_BASE64 (the .pfx, base64) and SIGNING_CERT_PASSWORD turn signing on.
+          # A signed exe is not blocked by SmartScreen and lets App Control / AppLocker allow it by publisher.
+          if (-not $env:SIGNING_CERT_PFX_BASE64) {
+            'signed=false' >> $env:GITHUB_OUTPUT
+            if ($env:GITHUB_REF -like 'refs/tags/*') { Write-Output '::warning::No signing certificate configured; the release exe is unsigned.' }
+            else { Write-Output 'No signing certificate configured; skipping.' }
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64))
+          try {
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw 'signtool.exe was not found on the runner.' }
+            & $signtool.FullName sign /f $pfx /p $env:SIGNING_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d DeployHarbour publish/DeployHarbour.exe
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE." }
+            & $signtool.FullName verify /pa publish/DeployHarbour.exe
+            if ($LASTEXITCODE -ne 0) { throw 'The signature did not verify.' }
+            'signed=true' >> $env:GITHUB_OUTPUT
+          } finally {
+            Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: UI self-test (every page and dialog is created and rendered)
+        shell: pwsh
+        run: |
+          $env:WIN32PACKAGER_UI_CAPTURE_DIR = Join-Path $PWD 'ui-previews'
+          $p = Start-Process -FilePath publish/DeployHarbour.exe -ArgumentList '--selftest' -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; throw 'The self-test did not finish within 2 minutes.' }
+          $crash = "$env:APPDATA\Win32Packager\Logs\crash.log"
+          if (Test-Path $crash) { Get-Content $crash }
+          if ($p.ExitCode -ne 0) { throw "The UI self-test failed with exit code $($p.ExitCode)." }
+
+      - name: Verify public edition on private pull requests
+        if: github.event_name == 'pull_request' && env.UPDATE_CHANNEL == 'Private'
+        shell: pwsh
+        run: |
+          dotnet publish src/Win32Packager.App/Win32Packager.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:DeployHarbourUpdateChannel=Public --output public-check ${{ steps.version.outputs.props }}
+          if ($LASTEXITCODE -ne 0) { throw 'Public edition build failed.' }
+          if ((Get-Item public-check/DeployHarbour.exe).VersionInfo.ProductName -cne 'DeployHarbour Public') { throw 'Public update edition identity is missing.' }
+          $p = Start-Process -FilePath public-check/DeployHarbour.exe -ArgumentList '--selftest' -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; throw 'Public edition UI self-test timed out.' }
+          $crash = "$env:APPDATA\Win32Packager\Logs\crash.log"
+          if (Test-Path $crash) { Get-Content $crash }
+          if ($p.ExitCode -ne 0) { throw "The public edition UI self-test failed with exit code $($p.ExitCode)." }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeployHarbour-ui-previews
+          path: ui-previews/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 publish/DeployHarbour.exe).Hash
+          "$hash  DeployHarbour.exe" | Set-Content -Encoding ascii publish/DeployHarbour.exe.sha256
+          Write-Output "SHA-256: $hash"
+
+      - name: Include public distribution notices
+        if: github.repository == 'CatalinCoroblean/DeployHarbour' && startsWith(github.ref, 'refs/tags/v') && vars.DEPLOYHARBOUR_PUBLIC_RELEASES_ENABLED == 'true' && (steps.sign.outputs.signed == 'true' || vars.DEPLOYHARBOUR_ALLOW_UNSIGNED_PUBLIC_PREVIEWS == 'true')
+        shell: pwsh
+        run: |
+          if (-not (Test-Path THIRD-PARTY-NOTICES.md) -or (Get-Item THIRD-PARTY-NOTICES.md).Length -lt 1) {
+            throw 'Review and add THIRD-PARTY-NOTICES.md before distributing a public binary.'
+          }
+          Copy-Item THIRD-PARTY-NOTICES.md publish/DeployHarbour-THIRD-PARTY-NOTICES.md
+
+      - uses: actions/upload-artifact@v4
+        # Don't distribute public binaries from CI until the notices and release controls are enabled.
+        if: env.UPDATE_CHANNEL == 'Private' || (github.repository == 'CatalinCoroblean/DeployHarbour' && startsWith(github.ref, 'refs/tags/v') && vars.DEPLOYHARBOUR_PUBLIC_RELEASES_ENABLED == 'true' && (steps.sign.outputs.signed == 'true' || vars.DEPLOYHARBOUR_ALLOW_UNSIGNED_PUBLIC_PREVIEWS == 'true'))
+        with:
+          name: DeployHarbour-exe
+          path: |
+            publish/DeployHarbour.exe
+            publish/DeployHarbour.exe.sha256
+            publish/DeployHarbour-THIRD-PARTY-NOTICES.md
+
+  release:
+    # Runs only for a version tag, after every test and the UI self-test have passed.
+    if: startsWith(github.ref, 'refs/tags/v') && ((github.repository == 'CatalinCoroblean/Win32Packager' && github.event.repository.private) || (github.repository == 'CatalinCoroblean/DeployHarbour' && vars.DEPLOYHARBOUR_PUBLIC_RELEASES_ENABLED == 'true' && (needs.build.outputs.signed == 'true' || vars.DEPLOYHARBOUR_ALLOW_UNSIGNED_PUBLIC_PREVIEWS == 'true')))
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DeployHarbour-exe
+          path: dist
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SIGNED: ${{ needs.build.outputs.signed }}
+        run: |
+          # A release created on GitHub's Releases page creates the tag, which starts this run: attach the files to it.
+          # A tag pushed from git has no release yet: create one.
+          prerelease=()
+          assets=(dist/DeployHarbour.exe dist/DeployHarbour.exe.sha256)
+          if [[ "${GITHUB_REPOSITORY,,}" == "catalincoroblean/deployharbour" ]]; then
+            test -s dist/DeployHarbour-THIRD-PARTY-NOTICES.md
+            assets+=(dist/DeployHarbour-THIRD-PARTY-NOTICES.md)
+            if [[ "$BUILD_SIGNED" != "true" ]]; then prerelease=(--prerelease); fi
+          fi
+          if existing=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq '.isPrerelease' 2>/dev/null); then
+            if [[ ${#prerelease[@]} -gt 0 && "$existing" != "true" ]]; then
+              echo "::error::Unsigned public builds can only be attached to a GitHub prerelease. No assets were uploaded."
+              exit 1
+            fi
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+              --repo "$GITHUB_REPOSITORY" --title "DeployHarbour ${GITHUB_REF_NAME#v}" --generate-notes "${prerelease[@]}"
+          fi
